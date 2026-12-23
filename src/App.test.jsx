@@ -18,6 +18,45 @@ describe('App (Iterasi 1 — CRUD Transaksi & localStorage)', () => {
     expect(screen.getByText('Bonus proyek')).toBeInTheDocument();
     expect(screen.getByText('Gaji bulan Desember')).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY))).toHaveLength(4);
+
+    const ringkasan = screen.getByRole('region', { name: 'Ringkasan keuangan' });
+    expect(within(ringkasan).getByText('Rp 9.250.000')).toBeInTheDocument();
+    expect(within(ringkasan).getByText('Rp 165.000')).toBeInTheDocument();
+    expect(within(ringkasan).getByText('Rp 9.085.000')).toBeInTheDocument();
+    expect(within(ringkasan).getByText('4 transaksi tercatat')).toBeInTheDocument();
+  });
+
+  it('memperbarui ringkasan dashboard otomatis setelah tambah, edit, dan hapus transaksi', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const ringkasan = screen.getByRole('region', { name: 'Ringkasan keuangan' });
+
+    const grupJenis = screen.getByRole('group', { name: 'Jenis transaksi' });
+    await user.click(within(grupJenis).getByRole('button', { name: 'Pemasukan' }));
+    fireEvent.change(screen.getByLabelText('Nominal (Rp)'), { target: { value: '300000' } });
+    await user.selectOptions(screen.getByLabelText('Kategori'), 'Bonus');
+    fireEvent.change(screen.getByLabelText(/Catatan/), { target: { value: 'Proyek tambahan' } });
+    await user.click(screen.getByRole('button', { name: 'Tambah Transaksi' }));
+
+    expect(within(ringkasan).getByText('Rp 9.550.000')).toBeInTheDocument();
+    expect(within(ringkasan).getByText('Rp 165.000')).toBeInTheDocument();
+    expect(within(ringkasan).getByText('Rp 9.385.000')).toBeInTheDocument();
+    expect(within(ringkasan).getByText('5 transaksi tercatat')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Edit transaksi Makan siang' }));
+    fireEvent.change(screen.getByLabelText('Nominal (Rp)'), { target: { value: '55000' } });
+    await user.click(screen.getByRole('button', { name: 'Simpan Perubahan' }));
+
+    expect(within(ringkasan).getByText('Rp 9.550.000')).toBeInTheDocument();
+    expect(within(ringkasan).getByText('Rp 175.000')).toBeInTheDocument();
+    expect(within(ringkasan).getByText('Rp 9.375.000')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Hapus transaksi Bonus proyek' }));
+
+    expect(within(ringkasan).getByText('Rp 8.800.000')).toBeInTheDocument();
+    expect(within(ringkasan).getByText('Rp 175.000')).toBeInTheDocument();
+    expect(within(ringkasan).getByText('Rp 8.625.000')).toBeInTheDocument();
+    expect(within(ringkasan).getByText('4 transaksi tercatat')).toBeInTheDocument();
   });
 
   it('memuat transaksi dari localStorage dan menghormati array kosong', () => {
@@ -35,6 +74,8 @@ describe('App (Iterasi 1 — CRUD Transaksi & localStorage)', () => {
     localStorage.setItem(STORAGE_KEY, '[]');
     render(<App />);
     expect(screen.getByText('Belum ada transaksi. Tambahkan transaksi pertama Anda.')).toBeInTheDocument();
+    const ringkasan = screen.getByRole('region', { name: 'Ringkasan keuangan' });
+    expect(within(ringkasan).getByText('Belum ada data untuk diringkas.')).toBeInTheDocument();
   });
 
   it('kembali ke data contoh saat isi localStorage rusak atau bukan array', () => {
@@ -95,6 +136,10 @@ describe('App (Iterasi 1 — CRUD Transaksi & localStorage)', () => {
     await user.selectOptions(screen.getByLabelText('Filter kategori'), 'Makanan');
     expect(screen.getByText('Tidak ada transaksi yang sesuai dengan filter.')).toBeInTheDocument();
     expect(screen.getByText('Menampilkan 0 dari 4 transaksi')).toBeInTheDocument();
+
+    const ringkasan = screen.getByRole('region', { name: 'Ringkasan keuangan' });
+    expect(within(ringkasan).getByText('Rp 9.250.000')).toBeInTheDocument();
+    expect(within(ringkasan).getByText('4 transaksi tercatat')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Reset Filter' }));
     expect(screen.getByText('Menampilkan 4 dari 4 transaksi')).toBeInTheDocument();

@@ -421,3 +421,128 @@ select { font: inherit; }
   .baris-filter-kategori { width: 100%; }
   .filter-kategori { flex: 1; min-width: 0; }
 }
+
+/* ===== Iterasi 3: Dashboard & Ringkasan Keuangan ===== */
+.dashboard-keuangan { margin-bottom: 20px; }
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.kartu-ringkasan {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--shadow);
+}
+
+.kartu-saldo {
+  position: relative;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+  border: none;
+  color: #ecfeff;
+  background: linear-gradient(135deg, #0f766e 0%, #115e59 55%, #134e4a 100%);
+}
+.kartu-saldo::after {
+  content: "";
+  position: absolute;
+  top: -58px;
+  right: -42px;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(94, 234, 212, 0.38), transparent 66%);
+  pointer-events: none;
+}
+.kartu-saldo.saldo-negatif {
+  background: linear-gradient(135deg, #9f1239 0%, #881337 60%, #4c0519 100%);
+}
+.kartu-saldo.saldo-negatif::after {
+  background: radial-gradient(circle, rgba(253, 164, 175, 0.38), transparent 66%);
+}
+
+.kartu-saldo .ringkasan-label { color: rgba(236, 254, 255, 0.82); }
+.kartu-saldo .ringkasan-nilai {
+  margin-top: 5px;
+  color: #ffffff;
+  font-size: clamp(26px, 3.4vw, 34px);
+}
+.kartu-saldo .ringkasan-catatan { color: rgba(236, 254, 255, 0.78); }
+
+.ringkasan-label {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ringkasan-nilai {
+  margin-top: 4px;
+  color: var(--ink);
+  font-size: clamp(20px, 2.4vw, 25px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.ringkasan-nilai.pemasukan { color: var(--income); }
+.ringkasan-nilai.pengeluaran { color: var(--expense); }
+.ringkasan-catatan { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+
+.ringkasan-ikon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  font-size: 20px;
+  font-weight: 800;
+}
+.ringkasan-ikon.pemasukan { background: var(--income-soft); color: var(--income); }
+.ringkasan-ikon.pengeluaran { background: var(--expense-soft); color: var(--expense); }
+
+.rasio-wrap { position: relative; z-index: 1; width: 100%; margin-top: 18px; }
+.rasio-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  color: rgba(236, 254, 255, 0.78);
+  font-size: 11.5px;
+}
+.rasio-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+}
+.rasio-isi {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5eead4, #fde68a);
+  transition: width 0.25s ease;
+}
+.kartu-saldo.saldo-negatif .rasio-isi { background: linear-gradient(90deg, #fda4af, #fecdd3); }
+
+@media (max-width: 960px) {
+  .dashboard-grid { grid-template-columns: 1fr 1fr; }
+  .kartu-saldo { grid-column: 1 / -1; }
+}
+
+@media (max-width: 720px) {
+  .dashboard-grid { grid-template-columns: 1fr; }
+  .kartu-ringkasan { padding: 18px; }
+}
