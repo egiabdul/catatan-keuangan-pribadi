@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import App from './App';
@@ -52,8 +52,10 @@ describe('App (Iterasi 1 — CRUD Transaksi & localStorage)', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'Pemasukan' }));
+    const grupJenis = screen.getByRole('group', { name: 'Jenis transaksi' });
+    await user.click(within(grupJenis).getByRole('button', { name: 'Pemasukan' }));
     fireEvent.change(screen.getByLabelText('Nominal (Rp)'), { target: { value: '300000' } });
+    await user.selectOptions(screen.getByLabelText('Kategori'), 'Bonus');
     fireEvent.change(screen.getByLabelText('Tanggal'), { target: { value: '2026-12-20' } });
     fireEvent.change(screen.getByLabelText(/Catatan/), { target: { value: 'Freelance desain' } });
     await user.click(screen.getByRole('button', { name: 'Tambah Transaksi' }));
@@ -67,11 +69,36 @@ describe('App (Iterasi 1 — CRUD Transaksi & localStorage)', () => {
     expect(baru).toMatchObject({
       type: 'pemasukan',
       amount: 300000,
-      category: 'Lainnya',
+      category: 'Bonus',
       date: '2026-12-20',
       note: 'Freelance desain',
     });
     expect(Object.keys(baru).sort()).toEqual(['amount', 'category', 'date', 'id', 'note', 'type']);
+  });
+
+  it('menerapkan filter jenis dan kategori pada transaksi yang dikelola App', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const grupFilter = screen.getByRole('group', { name: 'Filter jenis transaksi' });
+    await user.click(within(grupFilter).getByRole('button', { name: 'Pemasukan' }));
+    expect(screen.getByText('Gaji bulan Desember')).toBeInTheDocument();
+    expect(screen.getByText('Bonus proyek')).toBeInTheDocument();
+    expect(screen.queryByText('Makan siang')).not.toBeInTheDocument();
+    expect(screen.getByText('Menampilkan 2 dari 4 transaksi')).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Filter kategori'), 'Bonus');
+    expect(screen.getByText('Bonus proyek')).toBeInTheDocument();
+    expect(screen.queryByText('Gaji bulan Desember')).not.toBeInTheDocument();
+    expect(screen.getByText('Menampilkan 1 dari 4 transaksi')).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Filter kategori'), 'Makanan');
+    expect(screen.getByText('Tidak ada transaksi yang sesuai dengan filter.')).toBeInTheDocument();
+    expect(screen.getByText('Menampilkan 0 dari 4 transaksi')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Reset Filter' }));
+    expect(screen.getByText('Menampilkan 4 dari 4 transaksi')).toBeInTheDocument();
+    expect(screen.getByText('Makan siang')).toBeInTheDocument();
   });
 
   it('mengedit transaksi lewat tombol Edit tanpa mengubah id dan menyimpannya', async () => {

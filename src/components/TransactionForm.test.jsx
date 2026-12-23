@@ -20,7 +20,41 @@ describe('TransactionForm (Iterasi 1 — CRUD)', () => {
     expect(screen.getByRole('button', { name: 'Pengeluaran' })).toHaveClass('aktif');
     expect(screen.getByRole('button', { name: 'Pengeluaran' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByLabelText('Tanggal')).toHaveValue(tanggalHariIni());
+    expect(screen.getByLabelText('Kategori')).toHaveValue('Makanan');
     expect(screen.getByRole('button', { name: 'Tambah Transaksi' })).toBeDisabled();
+  });
+
+  it('menyesuaikan pilihan kategori saat jenis transaksi diganti', async () => {
+    const user = userEvent.setup();
+    render(<TransactionForm onSave={vi.fn()} />);
+    const kategori = screen.getByLabelText('Kategori');
+
+    expect(screen.getAllByRole('option').map((opsi) => opsi.value)).toEqual([
+      'Makanan',
+      'Transportasi',
+      'Belanja',
+      'Tagihan',
+      'Hiburan',
+      'Pendidikan',
+      'Kesehatan',
+      'Lainnya',
+    ]);
+
+    await user.click(screen.getByRole('button', { name: 'Pemasukan' }));
+    expect(screen.getAllByRole('option').map((opsi) => opsi.value)).toEqual([
+      'Gaji',
+      'Bonus',
+      'Investasi',
+      'Lainnya',
+    ]);
+    expect(kategori).toHaveValue('Gaji');
+
+    await user.selectOptions(kategori, 'Bonus');
+    expect(kategori).toHaveValue('Bonus');
+
+    await user.click(screen.getByRole('button', { name: 'Pengeluaran' }));
+    expect(kategori).toHaveValue('Makanan');
+    expect(screen.getAllByRole('option')).toHaveLength(8);
   });
 
   it('menampilkan galat dan menonaktifkan tombol saat nominal tidak valid', () => {
@@ -70,14 +104,57 @@ describe('TransactionForm (Iterasi 1 — CRUD)', () => {
       id: expect.any(Number),
       type: 'pemasukan',
       amount: 500000,
-      category: 'Lainnya',
+      category: 'Gaji',
       date: '2026-12-20',
       note: 'Gaji freelance',
     });
     expect(screen.getByLabelText('Nominal (Rp)')).toHaveValue(null);
     expect(screen.getByLabelText(/Catatan/)).toHaveValue('');
     expect(screen.getByLabelText('Tanggal')).toHaveValue(tanggalHariIni());
+    expect(screen.getByLabelText('Kategori')).toHaveValue('Makanan');
     expect(screen.getByRole('button', { name: 'Pengeluaran' })).toHaveClass('aktif');
+  });
+
+  it('menyimpan kategori yang dipilih pengguna untuk transaksi baru', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    render(<TransactionForm onSave={onSave} />);
+
+    await user.click(screen.getByRole('button', { name: 'Pemasukan' }));
+    await user.selectOptions(screen.getByLabelText('Kategori'), 'Bonus');
+    fireEvent.change(screen.getByLabelText('Nominal (Rp)'), { target: { value: '250000' } });
+    await user.click(screen.getByRole('button', { name: 'Tambah Transaksi' }));
+
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'pemasukan', amount: 250000, category: 'Bonus' }),
+    );
+    expect(screen.getByRole('button', { name: 'Pengeluaran' })).toHaveClass('aktif');
+    expect(screen.getByLabelText('Kategori')).toHaveValue('Makanan');
+  });
+
+  it('menormalkan kategori tidak valid menjadi Lainnya saat mengedit transaksi lama', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn();
+    render(
+      <TransactionForm
+        onSave={onSave}
+        editingTransaction={{
+          id: 77,
+          type: 'pemasukan',
+          amount: 100000,
+          category: 'Makanan',
+          date: '2026-12-03',
+          note: 'Data lama',
+        }}
+        onCancelEdit={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByLabelText('Kategori')).toHaveValue('Lainnya');
+    await user.click(screen.getByRole('button', { name: 'Simpan Perubahan' }));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 77, type: 'pemasukan', category: 'Lainnya' }),
+    );
   });
 
   it('mengisi formulir dalam mode edit, mempertahankan id dan kategori, lalu memanggil onCancelEdit', async () => {
@@ -95,6 +172,7 @@ describe('TransactionForm (Iterasi 1 — CRUD)', () => {
     expect(screen.getByLabelText('Nominal (Rp)')).toHaveValue(45000);
     expect(screen.getByLabelText('Tanggal')).toHaveValue('2026-12-05');
     expect(screen.getByLabelText(/Catatan/)).toHaveValue('Makan siang');
+    expect(screen.getByLabelText('Kategori')).toHaveValue('Makanan');
     expect(screen.getByRole('button', { name: 'Pengeluaran' })).toHaveClass('aktif');
 
     fireEvent.change(screen.getByLabelText('Nominal (Rp)'), { target: { value: '55000' } });

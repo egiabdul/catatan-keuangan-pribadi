@@ -38,6 +38,65 @@ describe('TransactionList (Iterasi 1 — Riwayat Transaksi)', () => {
     expect(screen.getByText('Menampilkan 4 dari 4 transaksi')).toBeInTheDocument();
   });
 
+  it('memfilter berdasarkan jenis transaksi dan menandai tombol filter aktif', async () => {
+    const user = userEvent.setup();
+    render(
+      <TransactionList transactions={daftarContoh} onEdit={vi.fn()} onDelete={vi.fn()} />,
+    );
+    const grupFilter = screen.getByRole('group', { name: 'Filter jenis transaksi' });
+    const tombolSemua = within(grupFilter).getByRole('button', { name: 'Semua' });
+    const tombolPemasukan = within(grupFilter).getByRole('button', { name: 'Pemasukan' });
+
+    expect(tombolSemua).toHaveClass('aktif');
+
+    await user.click(tombolPemasukan);
+    expect(tombolPemasukan).toHaveClass('aktif');
+    expect(tombolSemua).not.toHaveClass('aktif');
+    expect(screen.getByText('Gaji bulanan')).toBeInTheDocument();
+    expect(screen.queryByText('Makan siang')).not.toBeInTheDocument();
+    expect(screen.getByText('Menampilkan 1 dari 4 transaksi')).toBeInTheDocument();
+
+    await user.click(within(grupFilter).getByRole('button', { name: 'Pengeluaran' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.queryByText('Gaji bulanan')).not.toBeInTheDocument();
+    expect(screen.getByText('Menampilkan 3 dari 4 transaksi')).toBeInTheDocument();
+  });
+
+  it('menyediakan filter kategori unik dan menggabungkannya dengan filter jenis', async () => {
+    const user = userEvent.setup();
+    render(
+      <TransactionList transactions={daftarContoh} onEdit={vi.fn()} onDelete={vi.fn()} />,
+    );
+    const filterKategori = screen.getByLabelText('Filter kategori');
+    const grupFilter = screen.getByRole('group', { name: 'Filter jenis transaksi' });
+
+    expect(screen.getAllByRole('option').map((opsi) => opsi.value)).toEqual([
+      'Semua Kategori',
+      'Gaji',
+      'Kesehatan',
+      'Makanan',
+      'Transportasi',
+    ]);
+    expect(screen.queryByRole('button', { name: 'Reset Filter' })).not.toBeInTheDocument();
+
+    await user.selectOptions(filterKategori, 'Makanan');
+    expect(screen.getByText('Makan siang')).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByText('Menampilkan 1 dari 4 transaksi')).toBeInTheDocument();
+
+    await user.click(within(grupFilter).getByRole('button', { name: 'Pemasukan' }));
+    expect(screen.getByText('Tidak ada transaksi yang sesuai dengan filter.')).toHaveClass('kosong');
+    expect(screen.getByText('Menampilkan 0 dari 4 transaksi')).toBeInTheDocument();
+
+    const tombolReset = screen.getByRole('button', { name: 'Reset Filter' });
+    await user.click(tombolReset);
+    expect(filterKategori).toHaveValue('Semua Kategori');
+    expect(within(grupFilter).getByRole('button', { name: 'Semua' })).toHaveClass('aktif');
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    expect(screen.getByText('Menampilkan 4 dari 4 transaksi')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reset Filter' })).not.toBeInTheDocument();
+  });
+
   it('memanggil onEdit dengan objek transaksi dan onDelete dengan id', async () => {
     const user = userEvent.setup();
     const onEdit = vi.fn();
