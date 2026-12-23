@@ -105,7 +105,7 @@ function App() {
       </main>
 
       <footer className="footer-app">
-        Data tersimpan otomatis di browser Anda — Catatan Keuangan Pribadi.
+        Data tersimpan otomatis di browser Anda — Catatan Keuangan Pribadi. Versi lokal.
       </footer>
     </div>
   );
