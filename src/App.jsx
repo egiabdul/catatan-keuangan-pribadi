@@ -1,6 +1,7 @@
-// src/App.jsx (Iterasi 1 — State transaksi, CRUD, dan sinkronisasi localStorage)
+// src/App.jsx (Iterasi 1–3 — State transaksi, CRUD, localStorage, dan Dashboard)
 import { useEffect, useState } from 'react';
 import './App.css';
+import DashboardKeuangan from './components/DashboardKeuangan';
 import TransactionForm from './components/TransactionForm';
 import TransactionList from './components/TransactionList';
 import { SAMPLE_TRANSACTIONS } from './data/sampleTransactions';
@@ -63,6 +64,8 @@ function App() {
         </div>
         <span className="header-chip">Tersimpan otomatis di browser</span>
       </header>
+
+      <DashboardKeuangan transactions={transactions} />
 
       <main className="grid-utama">
         <section className="kartu kartu-form" aria-labelledby="judul-form">
