@@ -1,20 +1,46 @@
-// src/components/TransactionForm.jsx (Iterasi 1 — CRUD Transaksi)
+// src/components/TransactionForm.jsx (Iterasi 1 — CRUD + Iterasi 2 — Kategori Dinamis)
 import { useState } from 'react';
+import {
+  kategoriUntukJenis,
+  kategoriValid,
+  normalisasiKategori,
+} from '../data/categories';
 import { tanggalHariIni } from '../utils/format';
 
 function TransactionForm({ onSave, editingTransaction = null, onCancelEdit }) {
-  const [type, setType] = useState(editingTransaction?.type ?? 'pengeluaran');
+  const jenisAwal = editingTransaction?.type ?? 'pengeluaran';
+  const [type, setType] = useState(jenisAwal);
   const [amount, setAmount] = useState(
     editingTransaction ? String(editingTransaction.amount) : '',
+  );
+  const [category, setCategory] = useState(() =>
+    editingTransaction
+      ? normalisasiKategori(jenisAwal, editingTransaction.category)
+      : kategoriUntukJenis(jenisAwal)[0],
   );
   const [date, setDate] = useState(() => editingTransaction?.date ?? tanggalHariIni());
   const [note, setNote] = useState(editingTransaction?.note ?? '');
 
+  const pilihanKategori = kategoriUntukJenis(type);
   const nominal = Number(amount);
   const nominalValid = amount.trim() !== '' && Number.isInteger(nominal) && nominal > 0;
+  const kategoriTerpilihValid = kategoriValid(type, category);
   const tanggalValid = date !== '';
   const catatanTerlaluPanjang = note.length > 80;
-  const valid = nominalValid && tanggalValid && !catatanTerlaluPanjang;
+  const valid = nominalValid && kategoriTerpilihValid && tanggalValid && !catatanTerlaluPanjang;
+
+  const gantiJenis = (jenis) => {
+    setType(jenis);
+    setCategory(kategoriUntukJenis(jenis)[0]);
+  };
+
+  const resetForm = () => {
+    setType('pengeluaran');
+    setAmount('');
+    setCategory(kategoriUntukJenis('pengeluaran')[0]);
+    setDate(tanggalHariIni());
+    setNote('');
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -23,7 +49,7 @@ function TransactionForm({ onSave, editingTransaction = null, onCancelEdit }) {
     const dataDasar = {
       type,
       amount: nominal,
-      category: editingTransaction ? editingTransaction.category : 'Lainnya',
+      category,
       date,
       note: note.trim(),
     };
@@ -34,10 +60,7 @@ function TransactionForm({ onSave, editingTransaction = null, onCancelEdit }) {
       onSave({ id: Date.now(), ...dataDasar });
     }
 
-    setType('pengeluaran');
-    setAmount('');
-    setDate(tanggalHariIni());
-    setNote('');
+    resetForm();
   };
 
   return (
@@ -51,7 +74,7 @@ function TransactionForm({ onSave, editingTransaction = null, onCancelEdit }) {
               type="button"
               className={`tombol-jenis ${jenis} ${type === jenis ? 'aktif' : ''}`}
               aria-pressed={type === jenis}
-              onClick={() => setType(jenis)}
+              onClick={() => gantiJenis(jenis)}
             >
               {jenis === 'pemasukan' ? 'Pemasukan' : 'Pengeluaran'}
             </button>
@@ -94,6 +117,22 @@ function TransactionForm({ onSave, editingTransaction = null, onCancelEdit }) {
               Tanggal wajib diisi.
             </p>
           )}
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="kategori">Kategori</label>
+          <select
+            id="kategori"
+            className="select"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            {pilihanKategori.map((namaKategori) => (
+              <option key={namaKategori} value={namaKategori}>
+                {namaKategori}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
